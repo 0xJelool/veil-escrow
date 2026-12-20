@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VeilEscrow — Confidential Milestone Escrow</title>
+<style>
+:root{--bg:#0b0e14;--card:#141a26;--line:#26304a;--txt:#e8edf7;--mut:#9aa7c2;--acc:#f0b90b;--grn:#2ecc8f}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt)}
+.wrap{max-width:980px;margin:0 auto;padding:28px 18px 60px}
+.badge{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:4px 12px;color:var(--mut);font-size:13px}
+h1{font-size:44px;margin:14px 0 8px}h1 span{color:var(--acc)} .sub{color:var(--mut);font-size:18px;line-height:1.55;max-width:760px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin:26px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.card h3{margin:0 0 8px}.card p{color:var(--mut);line-height:1.55;margin:0}
+code{word-break:break-all;color:#cfe0ff;font-size:13px} a{color:var(--acc)}
+button{background:var(--acc);border:0;border-radius:10px;padding:11px 18px;font-weight:700;cursor:pointer}
+button.ghost{background:transparent;color:var(--txt);border:1px solid var(--line)}
+input{width:100%;background:#0d1220;border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:11px;margin:6px 0 12px}
+label{font-size:13px;color:var(--mut)} table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{border-bottom:1px solid var(--line);padding:9px 6px;text-align:left;vertical-align:top}th{color:var(--mut)}
+.pill{border-radius:999px;padding:2px 10px;font-size:12px;border:1px solid var(--line)} .ok{color:var(--grn)}
+.mono{font-family:ui-monospace,monospace}.small{font-size:13px;color:var(--mut);line-height:1.6}
+ol{color:var(--mut);line-height:1.7} ol b{color:var(--txt)}
+</style></head><body><div class="wrap">
+<span class="badge">BNB Chain Privacy Hackathon · Zama track · BSC testnet (chain 97)</span>
+<h1>Veil<span>Escrow</span></h1>
+<p class="sub">Freelancers and AI agents should not have to publish their pay rate to get paid.
+VeilEscrow locks an <b>encrypted</b> amount of a confidential ERC-7984 token for a worker —
+the amount and every balance stay encrypted on-chain, while the rules stay fully verifiable:
+no clawback before the deadline, no early pull, exactly one exit.</p>
+<p><button id="connect">Connect wallet</button> <span id="acct" class="small"></span></p>
+
+<div class="grid">
+<div class="card"><h3>🔒 Encrypted amount</h3><p>The locked <code>euint64</code> handle is decryptable only by payer, worker, and an auditor they explicitly grant. Events carry no amount.</p></div>
+<div class="card"><h3>🚫 No operator window</h3><p>Funding uses the token's <code>confidentialTransferAndCall</code> hook, so nobody ever holds operator rights that could move funds.</p></div>
+<div class="card"><h3>⚖️ One exit, ever</h3><p>Release to the worker (payer or arbiter) or refund to the payer after the deadline. Status is terminal at both exits — double-exit is impossible.</p></div>
+</div>
+
+<div class="card"><h3>Live escrows on BSC testnet</h3>
+<p class="small">Contract <code>0x0bd273ac0670176807d87ae1a673e57500813142</code> · token cUSDCMock <code>0xbD875FBC6048461f703691793049Da082CeF9e78</code></p>
+<div id="live"><p class="small">Reading count() / get(id) from a public BSC testnet RPC…</p></div></div>
+
+<div class="grid">
+<div class="card"><h3>How it works</h3><ol>
+<li><b>Create</b> — payer registers worker, arbiter, deadline, terms hash.</li>
+<li><b>Fund</b> — payer sends the encrypted amount via the ERC-7984 hook; a mismatched or duplicate funding is refunded by the token itself.</li>
+<li><b>Release / refund</b> — payer or arbiter releases on delivery; payer refunds only after the deadline.</li>
+<li><b>Audit</b> — <code>grantAuditor</code> gives read-only decryption of one escrow's amount. No fund-moving rights.</li></ol></div>
+
+<div class="card"><h3>Create an escrow (testnet)</h3>
+<label>Worker address</label><input id="worker" placeholder="0x…">
+<label>Arbiter address</label><input id="arbiter" placeholder="0x…">
+<label>Deadline (days from now)</label><input id="days" type="number" value="7" min="1">
+<label>Milestone terms (hashed in your browser, never sent)</label><input id="terms" placeholder="e.g. Deliver logo pack v1">
+<button id="create">Create escrow</button>
+<p id="txout" class="small"></p>
+<p class="small">Funding is the encrypted step and runs through the Zama relayer SDK — see the repo's <code>scripts/veil-flow.mjs</code> for the proven end-to-end flow.</p></div>
+</div>
+
+<div class="card"><h3>Testnet evidence — 20 Dec 2026</h3>
+<table><tr><th>Step</th><th>Tx</th><th>Block</th></tr>
+<tr><td>Deploy VeilEscrow v2</td><td class="mono">0x7eb98db4…e453</td><td>149510035</td></tr>
+<tr><td>Fund escrow #0 — 10 cUSDCMock via hook</td><td class="mono">0x31d22955…75e9</td><td>149510141</td></tr>
+<tr><td>Release #0 to worker</td><td class="mono">0xa43bea5b…769a</td><td>149510164</td></tr>
+<tr><td>Fund escrow #1 — 1 cUSDCMock</td><td class="mono">0xce97c06f…2750</td><td>149510248</td></tr>
+<tr><td>Refund #1 after deadline</td><td class="mono">0x6b5ac5c1…ad71</td><td>149510436</td></tr></table>
+<p class="small">Authorized decryption at each step: payer 35 → 25, worker 25 → <span class="ok">35 cUSDCMock</span> — amounts exact, never readable in public.
+Unit tests 7/7. Full tx table in the <a href="https://github.com/0xJelool/veil-escrow">GitHub repo</a>.</p></div>
+<p class="small">Built for the Zama Confidential Onchain Finance track. Testnet only — no real funds.</p>
+</div>
+<script>
+const CONTRACT="0x0bd273ac0670176807d87ae1a673e57500813142";
+const RPCS=["https://data-seed-prebsc-1-s1.binance.org:8545","https://data-seed-prebsc-2-s1.binance.org:8545","https://bsc-testnet-rpc.publicnode.com"];
+const STATUS=["Created","Funded","Released","Refunded"];
+async function call(data){let err;for(const u of RPCS){try{const r=await fetch(u,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_call",params:[{to:CONTRACT,data},"latest"]})});const j=await r.json();if(j.result)return j.result;err=j.error}catch(e){err=e}}throw err}
+const word=(h,i)=>h.slice(2+i*64,2+(i+1)*64), addr=w=>"0x"+w.slice(24), short=a=>a.slice(0,8)+"…"+a.slice(-4);
+(async()=>{const el=document.getElementById("live");try{
+ const n=parseInt(await call("0x06661abd"),16);let rows="";
+ for(let i=0;i<n;i++){const h=await call("0x9507d39a"+i.toString(16).padStart(64,"0"));
+  const payer=addr(word(h,0)),worker=addr(word(h,1)),dl=parseInt(word(h,3),16),st=parseInt(word(h,5),16);
+  rows+=`<tr><td>#${i}</td><td class="mono">${short(payer)} → ${short(worker)}</td><td>${new Date(dl*1000).toLocaleString()}</td><td><span class="pill ok">${STATUS[st]||st}</span></td><td class="mono">amount: 🔒 encrypted</td></tr>`}
+ el.innerHTML=`<table><tr><th>ID</th><th>Payer → Worker</th><th>Deadline</th><th>Status</th><th>Amount</th></tr>${rows}</table><p class="small">${n} escrow(s) read live just now.</p>`;
+}catch(e){el.innerHTML='<p class="small">Public RPC unreachable from this browser right now — escrow #0 Released and #1 Refunded are in the evidence table below.</p>'}})();
+let account=null;
+document.getElementById("connect").onclick=async()=>{if(!window.ethereum)return alert("No wallet found — install MetaMask or open in a wallet browser.");
+ try{await window.ethereum.request({method:"wallet_switchEthereumChain",params:[{chainId:"0x61"}]})}catch(e){}
+ const a=await window.ethereum.request({method:"eth_requestAccounts"});account=a[0];
+ document.getElementById("acct").textContent="Connected "+short(account)+" · BSC testnet";};
+document.getElementById("create").onclick=async()=>{const out=document.getElementById("txout");
+ if(!account)return out.textContent="Connect your wallet first.";
+ const w=document.getElementById("worker").value.trim(),ar=document.getElementById("arbiter").value.trim();
+ const days=+document.getElementById("days").value,terms=document.getElementById("terms").value||"milestone";
+ if(!/^0x[0-9a-fA-F]{40}$/.test(w)||!/^0x[0-9a-fA-F]{40}$/.test(ar))return out.textContent="Worker and arbiter must be valid addresses.";
+ const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(terms));
+ const hash=[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,"0")).join("");
+ const pad=a=>a.slice(2).toLowerCase().padStart(64,"0");
+ const deadline=Math.floor(Date.now()/1000)+days*86400;
+ const data="0x8f086473"+pad(w)+pad(ar)+deadline.toString(16).padStart(64,"0")+hash;
+ try{const tx=await window.ethereum.request({method:"eth_sendTransaction",params:[{from:account,to:CONTRACT,data}]});
+  out.innerHTML='Create tx sent: <span class="mono">'+tx+"</span> — reload to see it in the live list once mined.";
+ }catch(e){out.textContent="Wallet rejected or failed: "+(e.message||e)}};
+</script></body></html>
